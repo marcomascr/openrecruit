@@ -1,0 +1,102 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "open-recruit",
+	"main": "worker/index.ts",
+	"compatibility_date": "2026-12-01",
+	"compatibility_flags": [
+		"nodejs_compat",
+		"global_fetch_strictly_public"
+	],
+	"observability": {
+		"enabled": true
+	},
+	"assets": {
+		"directory": ".open-next/assets",
+		"binding": "ASSETS"
+	},
+	"images": {
+		"binding": "IMAGES"
+	},
+	// The Deploy to Cloudflare button makes the database, storage and file bucket, and fills in their ids.
+	// Without the button: `npx wrangler d1 create open-recruit` and `npx wrangler kv namespace create AUTH` print the ids to put here.
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "open-recruit",
+			"database_id": "00000000-0000-0000-0000-000000000000",
+			"migrations_dir": "migrations"
+		}
+	],
+	"kv_namespaces": [
+		{
+			"binding": "AUTH",
+			"id": "00000000000000000000000000000000"
+		}
+	],
+	// Resume files. Without the button: `npx wrangler r2 bucket create open-recruit-resumes`. Keep it private.
+	"r2_buckets": [
+		{
+			"binding": "RESUMES",
+			"bucket_name": "open-recruit-resumes"
+		}
+	],
+	// Reads resumes and call transcripts. See lib/ai.ts.
+	"ai": {
+		"binding": "AI",
+		"remote": true
+	},
+	// Live updates for open admin pages. See worker/index.ts.
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "ADMIN_FEED",
+				"class_name": "AdminFeed"
+			},
+			// One for each video interview link.
+			{
+				"name": "VIDEO_ROOM",
+				"class_name": "VideoRoom"
+			}
+		]
+	},
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": [
+				"AdminFeed"
+			]
+		},
+		{
+			"tag": "v2",
+			"new_sqlite_classes": [
+				"VideoRoom"
+			]
+		}
+	],
+	"ratelimits": [
+		{
+			"name": "APPLY_LIMIT",
+			"namespace_id": "1001",
+			"simple": {
+				"limit": 5,
+				"period": 60
+			}
+		},
+		{
+			"name": "LOGIN_LIMIT",
+			"namespace_id": "1002",
+			"simple": {
+				"limit": 10,
+				"period": 60
+			}
+		}
+	],
+	// Secrets are added in the Cloudflare dashboard, never here. SETUP_CODE is the only one needed. Optional ones:
+	// RESEND_API_KEY (email), QUO_API_KEY (calls), IMPORT_KEY (the resume script), ADMIN_EMAILS (more admins),
+	// TURN_KEY_ID and TURN_KEY_API_TOKEN (video interviews on strict networks).
+	"vars": {
+		// "on" opens the Day One Ready orientation. Keep it "off" until a licensed electrician has checked it. See ELECTRICIAN_REVIEW.md.
+		// Deploy after changing it, because it is read while building.
+		"ORIENTATION": "off"
+	}
+}

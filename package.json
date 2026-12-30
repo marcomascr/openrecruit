@@ -1,0 +1,58 @@
+{
+  "name": "open-recruit",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "opennextjs-cloudflare build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p worker",
+    "preview": "npm run build && opennextjs-cloudflare preview",
+    "deploy": "wrangler d1 migrations apply DB --remote && opennextjs-cloudflare deploy",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "resumes": "node scripts/watch-resumes.mjs",
+    "resumes:setup": "node scripts/import-key.mjs",
+    "db:local": "wrangler d1 migrations apply DB --local",
+    "db:remote": "wrangler d1 migrations apply DB --remote"
+  },
+  "dependencies": {
+    "@opennextjs/cloudflare": "^1.21.2",
+    "@simplewebauthn/browser": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.1",
+    "maplibre-gl": "^6.23.1",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "6.0",
+    "wrangler": "^4.177.0"
+  },
+  "license": "AGPL-3.0-only",
+  "engines": {
+    "node": ">=22"
+  },
+  "cloudflare": {
+    "bindings": {
+      "SETUP_CODE": {
+        "description": "Make up a code of at least 16 characters and save a copy somewhere safe. You will type it once to set up your site, and it lets you back in if you are ever locked out."
+      },
+      "DB": {
+        "description": "Keeps your candidates, contractors and settings."
+      },
+      "AUTH": {
+        "description": "Keeps people signed in."
+      },
+      "RESUMES": {
+        "description": "Keeps resume files. Private."
+      }
+    }
+  }
+}

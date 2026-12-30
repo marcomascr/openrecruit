@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-inter), "Helvetica Neue", Arial, sans-serif;
+  --color-ink: #080808;
+  --color-muted: #666666;
+  --color-muted-dark: #a6a6a6;
+  --color-line: #e5e5e5;
+  --color-line-dark: #333333;
+  --color-paper: #f5f5f5;
+  --breakpoint-nav: 75rem;
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 4.5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-white font-sans text-black antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+  }
+  dialog {
+    max-width: none;
+    max-height: none;
+  }
+}
+
+/* Safari draws its own rounded dropdowns unless told not to. Outside a layer, so it leaves room for the arrow whatever the padding. */
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='m5 9 7 7 7-7'/%3E%3C/svg%3E");
+  background-position: right 0.875rem center;
+  background-repeat: no-repeat;
+  background-size: 1rem;
+  padding-right: 2.5rem;
+}
+
+@utility wrap {
+  @apply mx-auto w-full max-w-[90rem] px-5 sm:px-8 lg:px-12;
+}
+@utility section {
+  @apply py-20 md:py-28 lg:py-36;
+}
+@utility display {
+  @apply text-[clamp(2.125rem,4.6vw,4.5rem)] leading-[1] font-semibold tracking-[-0.04em] text-balance uppercase;
+}
+@utility lead {
+  @apply text-lg leading-relaxed text-pretty md:text-xl;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  /* Runs in CSS only: without support, content is simply visible. */
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Tool cards in the orientation. */
+@media (prefers-reduced-motion: no-preference) {
+  .orientation-flip {
+    animation: orientation-flip 0.22s ease-out;
+  }
+}
+@keyframes orientation-flip {
+  from {
+    opacity: 0;
+    transform: perspective(60rem) rotateY(70deg);
+  }
+}
