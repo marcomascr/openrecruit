@@ -1,4 +1,4 @@
-# Open Recruit
+# OpenRecruit
 
 A website and candidate tracker for people who recruit electricians. You run your own copy, on your own Cloudflare account, and your candidates' details stay in it.
 
@@ -8,8 +8,6 @@ A website and candidate tracker for people who recruit electricians. You run you
 - Optional: email through Resend, and calls and transcripts through Quo
 - License checks for Texas electricians, and licensing links for every state
 
-"Open Recruit" is a working name.
-
 ## Set up your own
 
 You don't need to know how to code. You need two free accounts and about four decisions.
@@ -18,7 +16,7 @@ You don't need to know how to code. You need two free accounts and about four de
 2. **Make a [Cloudflare](https://dash.cloudflare.com/sign-up) account** and confirm your email. It runs your website. Cloudflare may ask for a card before it lets you store files.
 3. **Press the button.**
 
-   [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/marcomascr/open-recruit)
+   [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/marcomascr/openrecruit)
 
 4. **Answer Cloudflare's questions.** Keep the names it suggests. For `SETUP_CODE`, make up at least 16 characters and save a copy, in a password manager if you have one. Anyone who has this code can sign in as you.
 5. **Wait for it to finish, then open the address it gives you.** It ends in `workers.dev`.

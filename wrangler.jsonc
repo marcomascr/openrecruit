@@ -1,6 +1,6 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "open-recruit",
+	"name": "openrecruit",
 	"main": "worker/index.ts",
 	"compatibility_date": "2026-12-01",
 	"compatibility_flags": [
@@ -18,11 +18,11 @@
 		"binding": "IMAGES"
 	},
 	// The Deploy to Cloudflare button makes the database, storage and file bucket, and fills in their ids.
-	// Without the button: `npx wrangler d1 create open-recruit` and `npx wrangler kv namespace create AUTH` print the ids to put here.
+	// Without the button: `npx wrangler d1 create openrecruit` and `npx wrangler kv namespace create AUTH` print the ids to put here.
 	"d1_databases": [
 		{
 			"binding": "DB",
-			"database_name": "open-recruit",
+			"database_name": "openrecruit",
 			"database_id": "00000000-0000-0000-0000-000000000000",
 			"migrations_dir": "migrations"
 		}
@@ -33,11 +33,11 @@
 			"id": "00000000000000000000000000000000"
 		}
 	],
-	// Resume files. Without the button: `npx wrangler r2 bucket create open-recruit-resumes`. Keep it private.
+	// Resume files. Without the button: `npx wrangler r2 bucket create openrecruit-resumes`. Keep it private.
 	"r2_buckets": [
 		{
 			"binding": "RESUMES",
-			"bucket_name": "open-recruit-resumes"
+			"bucket_name": "openrecruit-resumes"
 		}
 	],
 	// Reads resumes and call transcripts. See lib/ai.ts.
