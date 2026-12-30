@@ -6,7 +6,7 @@ import { dropKeyword, makeKeywords, saveKeyword } from "@/app/admin/keyword-acti
 import type { Keyword } from "@/lib/keywords";
 import { ActionButton } from "./ActionButton";
 
-type Props = { applicantId: number; keywords: Keyword[]; /** Used on other candidates, offered while typing. */ known: string[]; /** Whether there is a resume or call to read. */ canRead: boolean };
+type Props = { applicantId: number; keywords: Keyword[]; /** Used on other candidates, offered while typing. */ known: string[]; /** Whether there is a resume to read. */ canRead: boolean };
 
 export function KeywordPanel({ applicantId, keywords, known, canRead }: Props) {
   const form = useRef<HTMLFormElement>(null);
@@ -25,7 +25,7 @@ export function KeywordPanel({ applicantId, keywords, known, canRead }: Props) {
           ))}
         </ul>
       ) : (
-        <p className="mt-3 text-muted">{canRead ? "None yet" : "Add a resume or a call to generate keywords, or type your own."}</p>
+        <p className="mt-3 text-muted">{canRead ? "None yet" : "Add a resume to generate keywords, or type your own."}</p>
       )}
       <form
         ref={form}

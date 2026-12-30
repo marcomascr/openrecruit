@@ -1,7 +1,6 @@
 /** What the list can be sorted by, with a plain name for each direction. `usual` is the way round people most often want. */
 export const sortNames = {
   applied: { label: "Date applied", asc: "Oldest first", desc: "Newest first", usual: "desc" },
-  availability: { label: "Availability", asc: "Available first", desc: "Unavailable first", usual: "asc" },
   license: { label: "State license", asc: "Unlicensed first", desc: "Licensed first", usual: "desc" },
   experience: { label: "Experience", asc: "Least first", desc: "Most first", usual: "desc" },
   match: { label: "Keywords matched", asc: "Fewest first", desc: "Most first", usual: "desc" },
@@ -46,7 +45,7 @@ export const presets = (c: SortContext): { name: string; sorts: Sort[] }[] => [
   ...(ranked(c) ? [{ name: "Best match", sorts: defaultSorts(c) }] : []),
   ...(c.near ? [{ name: "Nearest", sorts: of("distance") }] : []),
   { name: "Newest", sorts: of("applied") },
-  { name: "Ready to work", sorts: of("availability", "license", "experience") },
+  { name: "Licensed", sorts: of("license", "experience") },
   { name: "Most experienced", sorts: of("experience", "license") },
   { name: "Needs a call", sorts: of("lastCall", "status", "applied") },
 ];

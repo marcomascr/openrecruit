@@ -1,24 +1,17 @@
 import { addNote } from "@/app/admin/actions";
 import { makeResume } from "@/app/admin/call-actions";
 import type { Applicant } from "@/lib/applicants";
-import type { Call, Finding, Resume } from "@/lib/calls";
+import type { Finding, Resume } from "@/lib/calls";
 import type { ResumeFile } from "@/lib/resume-files";
 import { formatDay } from "@/lib/format";
 import { ActionButton } from "./ActionButton";
-import { quoted } from "./Timeline";
 import { ResumeEditor } from "./ResumeEditor";
 
-type Props = { applicant: Applicant; calls: Call[]; resume: Resume | null; file: ResumeFile | null };
+type Props = { applicant: Applicant; resume: Resume | null; file: ResumeFile | null };
 
-export function ResumePanel({ applicant, calls, resume, file }: Props) {
-  const unread = resume ? calls.filter((c) => !resume.findings.callIds.includes(c.id)).length : 0;
-
+export function ResumePanel({ applicant, resume, file }: Props) {
   const readable = !!file?.readable;
-  const missing = [
-    readable && resume && resume.findings.file !== file!.uploadedAt && "The resume file isn’t",
-    unread > 0 && (unread === 1 ? "A call isn’t" : `${unread} calls aren’t`),
-  ].filter(Boolean)[0];
-  const ready = [readable && "The resume file", calls.length > 0 && (calls.length === 1 ? "1 call" : `${calls.length} calls`)].filter(Boolean).join(" and ");
+  const missing = readable && resume !== null && resume.findings.file !== file.uploadedAt;
 
   async function saveNotes() {
     "use server";
@@ -28,23 +21,23 @@ export function ResumePanel({ applicant, calls, resume, file }: Props) {
     return { ok: true, message: "Added to the timeline." };
   }
 
-  if (!calls.length && !readable && !resume) return <p className="max-w-xl leading-relaxed text-muted">A clean resume is made from the resume file and call transcripts. Add a file for {applicant.name}, or wait for a call in the timeline, then make one here.</p>;
+  if (!readable && !resume) return <p className="max-w-xl leading-relaxed text-muted">A clean resume is made from the resume file. Add a file for {applicant.name}, then make one here.</p>;
 
   return (
     <>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <p className="max-w-xl pt-2 leading-relaxed text-muted">
           {!resume
-            ? `${ready} can be turned into a clean resume. You can edit the draft before you approve it.`
+            ? `The resume file can be turned into a clean resume. You can edit the draft before you approve it.`
             : missing
-              ? <span className="font-semibold text-black">{missing} in this resume yet. Make a new one to include everything.</span>
+              ? <span className="font-semibold text-black">There’s a newer resume file. Make a new resume to include it.</span>
               : "Read the draft against the list of things to check, then approve it."}
         </p>
-        {(calls.length > 0 || readable) && (
+        {readable && (
           <ActionButton
             action={makeResume.bind(null, applicant.id, false)}
             label={resume ? "Make a new resume" : "Make clean resume"}
-            busy="Reading everything…"
+            busy="Reading the file…"
             confirm={resume ? "This replaces the current resume, including your edits. Continue?" : undefined}
             primary={!resume}
           />
@@ -79,7 +72,7 @@ export function ResumePanel({ applicant, calls, resume, file }: Props) {
   );
 }
 
-/** Quotes come from the saved transcript, never from the AI. */
+/** Quotes come from the resume file, never from the AI. */
 function Findings({ items }: { items: Finding[] }) {
   return (
     <ul className="mt-2 border-t border-line">
@@ -87,7 +80,7 @@ function Findings({ items }: { items: Finding[] }) {
         <li key={i} className="border-b border-line py-3">
           <p className="leading-relaxed break-words">{item.text}</p>
           {item.sources.map((s, n) => (
-            <p key={n} className="mt-1 text-sm leading-relaxed break-words text-muted">{quoted[s.speaker]}: “{s.text}”</p>
+            <p key={n} className="mt-1 text-sm leading-relaxed break-words text-muted">Resume file: “{s.text}”</p>
           ))}
         </li>
       ))}

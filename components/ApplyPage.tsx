@@ -1,7 +1,10 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { submitApplication } from "@/app/(site)/apply/actions";
 import { states } from "@/lib/licensing";
+import { canEmail } from "@/lib/settings";
+import { getSite } from "@/lib/site-page";
 import { links } from "@/lib/site";
 import { text, type Locale } from "@/lib/text";
 import { ApplicationForm } from "./ApplicationForm";
@@ -13,7 +16,8 @@ export const applyMetadata = (locale: Locale): Metadata => ({
 });
 
 /** The application page in either language. */
-export function ApplyPage({ locale }: { locale: Locale }) {
+export async function ApplyPage({ locale }: { locale: Locale }) {
+  const emailOn = canEmail(getCloudflareContext().env, await getSite());
   const { apply: say, other } = text[locale];
   // On computers the form sits beside the heading, so the submit button is on screen without scrolling.
   return (
@@ -25,9 +29,11 @@ export function ApplyPage({ locale }: { locale: Locale }) {
       </div>
       <div className="lg:col-span-8 lg:row-span-2">
         <ApplicationForm states={states} action={submitApplication.bind(null, locale)} locale={locale} />
-        <p className="mt-6 text-muted">
-          {say.applied} <Link href={links.account} className="text-black underline underline-offset-4">{say.signIn}</Link>
-        </p>
+        {emailOn && (
+          <p className="mt-6 text-muted">
+            {say.applied} <Link href={links.account} className="text-black underline underline-offset-4">{say.signIn}</Link>
+          </p>
+        )}
       </div>
       <section aria-labelledby="need-title" className="mt-8 lg:col-span-4 lg:mt-0">
         <h2 id="need-title" className="font-medium">{say.needHeading}</h2>

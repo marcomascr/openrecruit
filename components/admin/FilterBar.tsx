@@ -13,7 +13,7 @@ import { Picker, type Option } from "./Picker";
 type Panel = Omit<Filters, "sorts" | "view" | "page">;
 type Props = { filters: Filters; statusCounts: Partial<Record<Status, number>>; stateCounts: Record<string, number>; nearPlace: Place | null; linkSources: string[]; keywordCounts: KeywordCount[] };
 
-const empty: Panel = { q: "", states: [], license: null, language: null, years: 0, near: null, within: DEFAULT_DISTANCE, since: null, source: null, availability: null, status: null, keywords: [], match: "all" };
+const empty: Panel = { q: "", states: [], license: null, language: null, years: 0, near: null, within: DEFAULT_DISTANCE, since: null, source: null, status: null, keywords: [], match: "all" };
 const allStates = (Object.keys(licensing) as StateCode[]).sort((a, b) => licensing[a].name.localeCompare(licensing[b].name));
 const field = "min-h-9 min-w-0 rounded-none border bg-white px-2.5 text-base transition-colors placeholder:font-normal placeholder:text-muted hover:border-black sm:text-[0.8125rem]";
 const tone = (on: unknown) => (on ? "border-black font-medium" : "border-[#767676]");
@@ -63,7 +63,7 @@ export function FilterBar({ filters, statusCounts, stateCounts, nearPlace, linkS
   // Includes the chosen link even when it isn’t one of the common ones.
   const chosenLink = panel.source?.startsWith("link:") ? panel.source.slice(5) : null;
   const links = chosenLink && !linkSources.includes(chosenLink) ? [chosenLink, ...linkSources] : linkSources;
-  const folded = [panel.states.length, panel.license, panel.language, panel.years, panel.near, panel.since, panel.source, panel.availability, panel.keywords.length].filter(Boolean).length;
+  const folded = [panel.states.length, panel.license, panel.language, panel.years, panel.near, panel.since, panel.source, panel.keywords.length].filter(Boolean).length;
   const yearSteps = [...new Set([1, 3, 5, 10, 20, typeof panel.years === "number" ? panel.years : 0])].filter(Boolean).sort((a, b) => a - b);
   const isKeyword = (word: string) => panel.keywords.some((k) => k.toLowerCase() === word.toLowerCase());
   // Chosen ones come first, even any that nobody has.
@@ -127,7 +127,6 @@ export function FilterBar({ filters, statusCounts, stateCounts, nearPlace, linkS
         />
         {panel.keywords.length > 1 && <Picker id="filter-match" label="Keywords needed" value={panel.match} onChange={(value) => update({ match: value as Panel["match"] })} options={[{ value: "all", label: "Has all" }, { value: "any", label: "Has any" }]} />}
         <Picker id="filter-license" label="State license" empty="License" value={panel.license ?? ""} onChange={(value) => update({ license: (value || null) as Panel["license"] })} options={[{ value: "", label: "Any" }, { value: "yes", label: "Licensed" }, { value: "no", label: "Unlicensed" }, { value: "unknown", label: "Unknown" }]} />
-        <Picker id="filter-availability" label="Availability" empty="Availability" value={panel.availability ?? ""} onChange={(value) => update({ availability: (value || null) as Panel["availability"] })} options={[{ value: "", label: "Any" }, { value: "available", label: "Available" }, { value: "unavailable", label: "Unavailable" }]} />
         <Picker
           id="filter-years"
           label="Experience"

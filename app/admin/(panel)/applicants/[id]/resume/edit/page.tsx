@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/admin/PageHeader";
 import { ResumePanel } from "@/components/admin/ResumePanel";
 import { getApplicant } from "@/lib/applicants";
 import { requireAdmin } from "@/lib/auth";
-import { getCallRecord } from "@/lib/calls";
+import { getRecord } from "@/lib/calls";
 import { getFile } from "@/lib/resume-files";
 
 export const metadata: Metadata = { title: "Edit resume" };
@@ -19,7 +19,7 @@ export default async function EditResume({ params }: { params: Promise<{ id: str
   if (!person) notFound();
   const { current } = person;
   if (current.id !== id) redirect(`/admin/applicants/${current.id}/resume/edit`);
-  const [{ calls, resume }, file] = await Promise.all([getCallRecord(DB, current.email), getFile(DB, current.email)]);
+  const [{ resume }, file] = await Promise.all([getRecord(DB, current.email), getFile(DB, current.email)]);
 
   return (
     <>
@@ -27,7 +27,7 @@ export default async function EditResume({ params }: { params: Promise<{ id: str
         <Link href={`/admin/applicants/${id}`} prefetch={false} className="py-2 text-sm underline underline-offset-4">Back to candidate</Link>
       </PageHeader>
       <div className="max-w-[80rem] px-4 pt-6 pb-20 sm:px-6">
-        <ResumePanel applicant={current} calls={calls} resume={resume} file={file} />
+        <ResumePanel applicant={current} resume={resume} file={file} />
       </div>
     </>
   );

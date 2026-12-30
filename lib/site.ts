@@ -17,6 +17,8 @@ export type Site = {
   recruiterEmail: string;
   /** What the site sends email from. Empty until email is connected. Its domain must be verified in Resend. */
   fromEmail: string;
+  /** The address that was sent from when email was turned on. Email is off unless it is still the one above. */
+  emailOnFor: string;
 };
 
 export const defaultSite: Site = {
@@ -29,6 +31,7 @@ export const defaultSite: Site = {
   contractorEmail: "",
   recruiterEmail: "",
   fromEmail: "",
+  emailOnFor: "",
 };
 
 export const links = {

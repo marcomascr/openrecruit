@@ -5,7 +5,7 @@ import { PrintButton } from "@/components/admin/PrintButton";
 import { getApplicant } from "@/lib/applicants";
 import { formatPlace } from "@/lib/application";
 import { requireAdmin } from "@/lib/auth";
-import { getCallRecord } from "@/lib/calls";
+import { getRecord } from "@/lib/calls";
 import { getSite } from "@/lib/site-page";
 
 type Props = { params: Promise<{ id: string }> };
@@ -16,7 +16,7 @@ async function load({ params }: Props) {
   const { DB } = getCloudflareContext().env;
   const person = Number.isSafeInteger(id) ? await getApplicant(DB, id) : null;
   if (!person) notFound();
-  const { resume } = await getCallRecord(DB, person.current.email);
+  const { resume } = await getRecord(DB, person.current.email);
   if (!resume) notFound();
   return { applicant: person.current, resume };
 }

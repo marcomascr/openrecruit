@@ -8,7 +8,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit && tsc --noEmit -p worker",
     "preview": "npm run build && opennextjs-cloudflare preview",
-    "deploy": "wrangler d1 migrations apply DB --remote && opennextjs-cloudflare deploy",
+    "deploy": "wrangler d1 migrations apply DB --remote && node scripts/deploy.mjs",
     "test": "node --test \"tests/*.test.mjs\"",
     "resumes": "node scripts/watch-resumes.mjs",
     "resumes:setup": "node scripts/import-key.mjs",

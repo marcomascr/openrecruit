@@ -35,8 +35,11 @@ test("a site is ready once it has a name, and unknown settings are ignored", asy
   assert.deepEqual([saved.ready, saved.name, "other" in saved], [true, "Bright", false]);
 });
 
-test("email needs a key and an address", () => {
-  assert.equal(canEmail({ RESEND_API_KEY: "k" }, { fromEmail: "" }), false);
-  assert.equal(canEmail({}, { fromEmail: "a@example.com" }), false);
-  assert.equal(canEmail({ RESEND_API_KEY: "k" }, { fromEmail: "a@example.com" }), true);
+test("email stays off until Resend has accepted a message from the address in use", () => {
+  const key = { RESEND_API_KEY: "k" }, from = "a@example.com";
+  assert.equal(canEmail(key, { fromEmail: "", emailOnFor: "" }), false);
+  assert.equal(canEmail(key, { fromEmail: from, emailOnFor: "" }), false);
+  assert.equal(canEmail({}, { fromEmail: from, emailOnFor: from }), false);
+  assert.equal(canEmail(key, { fromEmail: "b@example.com", emailOnFor: from }), false);
+  assert.equal(canEmail(key, { fromEmail: from, emailOnFor: from }), true);
 });

@@ -1,6 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { addCandidate, addNote, adminSignOut, changeStatus, editApplicant, removeApplicants } from "@/app/admin/actions";
-import { connectQuo, findAvailability, finishCall, getCalls, makeResume, saveResume, scheduleCall } from "@/app/admin/call-actions";
+import { finishCall, makeResume, saveResume, scheduleCall } from "@/app/admin/call-actions";
 import { addCompanyNote, closeNeed, recordPlacement, removeCompany, removeNeed, submitCompany, submitNeed, updatePlacement } from "@/app/admin/contractor-actions";
 import { emailCandidate, emailProfile } from "@/app/admin/email-actions";
 import { importCandidate } from "@/app/admin/import-actions";
@@ -12,7 +12,7 @@ import { ui } from "@/content/orientation/ui";
 import { exportApplicants, getApplicant, listApplicants, mapApplicants } from "@/lib/applicants";
 import { formatPlace, languageNames, statuses } from "@/lib/application";
 import { getSessionEmail } from "@/lib/auth";
-import { getCallRecord, upcomingCalls } from "@/lib/calls";
+import { getRecord, upcomingCalls } from "@/lib/calls";
 import { companyFields, isStage, licenseNeeds, needFields, parseNeed, placementStages, placeName, stages, type Field } from "@/lib/contractor";
 import { getCompany, listCompanies, listOpenNeeds, matchesFor, openCandidates } from "@/lib/contractors";
 import { distances, PAGE_SIZE, parseFilters, periods } from "@/lib/filters";
@@ -25,7 +25,6 @@ import { groups } from "@/lib/matching";
 import { getOrientation } from "@/lib/orientation";
 import { listLicenses, lookUpLicense } from "@/lib/license-check";
 import { listPlacements, openNeeds } from "@/lib/placements";
-import { callLog, contractorCalls, contractorLines, listeningTo, newTexts, QuoError, whoIs } from "@/lib/quo";
 import { getFile } from "@/lib/resume-files";
 import { handleSignIn } from "@/lib/sign-in";
 import { canEmail, loadSite } from "@/lib/settings";
@@ -51,16 +50,6 @@ const choices = (names: Record<string, string>) => Object.entries(names).map(([v
 const forApp = (fields: Field[]) =>
   fields.map(({ options, ...f }) => ({ ...f, options: options && choices(options).sort((a, b) => Number(a.value) - Number(b.value) || 0) }));
 
-/** Reads something from Quo, and says what went wrong in plain words when it can't. */
-async function fromQuo(what: string, read: () => Promise<Response>) {
-  try {
-    return await read();
-  } catch (error) {
-    if (!(error instanceof QuoError)) console.error(`Reading ${what} from Quo failed:`, error);
-    return reply({ message: error instanceof QuoError ? error.message : "Quo couldn’t be reached. Try again in a minute." }, 502);
-  }
-}
-
 type View = (params: URLSearchParams, env: CloudflareEnv, admin: string) => Promise<Response>;
 const idIn = (params: URLSearchParams, name = "id") => Number(params.get(name)) || 0;
 
@@ -80,12 +69,8 @@ const views: Record<string, View> = {
       importSources: choices(importSources),
       distances,
       companyFields: forApp(companyFields()),
-      quo: !!env.QUO_API_KEY,
       checksLicenses: true,
-      logsCalls: !!env.QUO_API_KEY,
       listsLicenses: true,
-      readsTexts: !!env.QUO_API_KEY,
-      showsLiveCalls: !!env.QUO_API_KEY,
       emailsContractors: canEmail(env, site),
       hostsVideo,
       showsJobs: true,
@@ -123,27 +108,22 @@ const views: Record<string, View> = {
     const person = await getApplicant(DB, idIn(params));
     if (!person) return missing();
     const { current, earlier, activity } = person;
-    const [{ calls, resume, scheduled, sharedWith }, file, keywords, orientation, placements, needs] = await Promise.all([
-      getCallRecord(DB, current.email),
+    const [{ resume, scheduled }, file, keywords, orientation, placements, needs] = await Promise.all([
+      getRecord(DB, current.email),
       getFile(DB, current.email),
       getKeywords(DB, current.email),
       getOrientation(DB, current.email),
       listPlacements(DB, { email: current.email }),
       openNeeds(DB),
     ]);
-    const heardOn = calls.find((c) => c.availability && c.availability.status !== "unclear");
     return reply({
       person: current,
       place: formatPlace(current),
       timeZone: timeZoneOf(current),
       licenseCheck: latestCheck(activity, current.licenseNumber),
-      timeline: timelineOf([current, ...earlier], activity, calls),
-      calls: calls.length,
-      uncheckedCalls: calls.filter((c) => !c.availability).length,
-      availability: heardOn?.availability ? { ...heardOn.availability, at: heardOn.startedAt } : null,
-      resume: resume && { ...resume, unreadCalls: calls.filter((c) => !resume.findings.callIds.includes(c.id)).length, missesFile: !!file?.readable && resume.findings.file !== file.uploadedAt },
+      timeline: timelineOf([current, ...earlier], activity),
+      resume: resume && { ...resume, missesFile: !!file?.readable && resume.findings.file !== file.uploadedAt },
       scheduled,
-      sharedWith,
       file,
       keywords,
       placements,
@@ -159,34 +139,7 @@ const views: Record<string, View> = {
   },
 
   calls: async (_, env) => {
-    const [calls, listening] = await Promise.all([upcomingCalls(env.DB), listeningTo(env)]);
-    return reply({ calls, quo: !env.QUO_API_KEY ? "missing" : listening ? "connected" : "ready", showsCallers: listening === "all" });
-  },
-
-  /** Who picked up and who didn't, straight from Quo. */
-  "call-log": async (_, env) => {
-    try {
-      return reply({ people: await callLog(env) });
-    } catch (error) {
-      if (!(error instanceof QuoError)) console.error("Reading the calls from Quo failed:", error);
-      return reply({ message: error instanceof QuoError ? error.message : "Quo couldn’t be reached. Try again in a minute." }, 502);
-    }
-  },
-
-  /** Who is on the phone right now. */
-  "live-call": async (_, env) => {
-    const call = process.env.NODE_ENV === "development" ? null : await env.ADMIN_FEED.getByName("main").currentCall();
-    return reply({ call: call && (await whoIs(env.DB, call)) });
-  },
-
-  /** Texts from candidates that aren't in their notes yet. */
-  texts: async (_, env) => {
-    try {
-      return reply(await newTexts(env));
-    } catch (error) {
-      if (!(error instanceof QuoError)) console.error("Reading texts from Quo failed:", error);
-      return reply({ message: error instanceof QuoError ? error.message : "Quo couldn’t be reached. Try again in a minute." }, 502);
-    }
+    return reply({ calls: await upcomingCalls(env.DB) });
   },
 
   /** Open jobs at every contractor, with the people who fit best. */
@@ -200,15 +153,6 @@ const views: Record<string, View> = {
       }),
     });
   },
-
-  "job-calls": (params, env) => fromQuo("contractor calls", async () => reply({ calls: await contractorCalls(env, idIn(params, "company") || null) })),
-
-  "job-call": (params, env) =>
-    fromQuo("a contractor call", async () => {
-      const id = params.get("id") ?? "";
-      const lines = /^[\w-]{1,100}$/.test(id) ? await contractorLines(env, id, idIn(params, "company")) : null;
-      return lines ? reply({ lines }) : missing();
-    }),
 
   /** Who fits a job that isn't saved yet. */
   "job-matches": async (params, { DB }) => {
@@ -311,13 +255,10 @@ const actions: Record<string, (b: Body) => Promise<unknown>> = {
   email: (b) => emailCandidate(num(b.id), str(b.subject), str(b.body)),
   "email-profile": (b) => emailProfile(num(b.person), num(b.company), idOrNew(b.need), str(b.subject), str(b.body), b.agreed === true),
   note: (b) => addNote(num(b.id), formOf({ note: b.text })),
-  "get-calls": (b) => getCalls(num(b.id)),
-  "check-availability": (b) => findAvailability(num(b.id)),
   "make-resume": (b) => makeResume(num(b.id), b.onlyFirst === true),
   "save-resume": (b) => saveResume(num(b.id), formOf({ body: b.body, intent: b.approve === true ? "approve" : "save" })),
   "schedule-call": (b) => scheduleCall(num(b.id), formOf({ at: b.at, note: b.note, kind: b.kind })),
   "finish-call": (b) => finishCall(num(b.id), b.outcome === "done" ? "done" : "cancel"),
-  "connect-quo": () => connectQuo(),
   "make-keywords": (b) => makeKeywords(num(b.id)),
   "add-keyword": (b) => saveKeyword(num(b.id), str(b.word)),
   "drop-keyword": (b) => dropKeyword(num(b.id), str(b.word)),

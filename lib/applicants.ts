@@ -1,16 +1,15 @@
 import "server-only";
 import type { D1Database } from "@cloudflare/workers-types";
-import { availabilityNames, formatPlace, summarize, type Application, type Languages, type Status } from "./application";
-import type { Availability } from "./calls";
-import { AVAILABILITY, filterSql, LAST_CALL, orderSql, PAGE_SIZE, type Filters } from "./filters";
+import { formatPlace, summarize, type Application, type Languages, type Status } from "./application";
+import { filterSql, LAST_CALL, orderSql, PAGE_SIZE, type Filters } from "./filters";
 import { forgetInterview } from "./interviews";
 import type { StateCode } from "./licensing";
 import type { Heard, Source } from "./source";
 import { zipPoint, zipsWithin } from "./zip-distance";
 
 export type Applicant = Application & Source & { id: number; status: Status; createdAt: string; updatedAt: string | null };
-/** `availability` and `lastCall` come from their calls. Null means we don’t know, or haven’t called. */
-export type ListedApplicant = Applicant & { miles: number | null; availability: Availability["status"] | null; lastCall: string | null; keywords: string[]; /** When they reached their current status. */ statusSince: string; /** The last note or status change by an admin. */ lastTouched: string | null };
+/** `lastCall` is when a scheduled call was marked done. */
+export type ListedApplicant = Applicant & { miles: number | null; lastCall: string | null; keywords: string[]; /** When they reached their current status. */ statusSince: string; /** The last note or status change by an admin. */ lastTouched: string | null };
 export type MapPlace = { zip: string; name: string; lat: number; lon: number; people: { id: number; name: string; detail: string }[] };
 export type Activity = { id: number; created_at: string; admin: string | null; kind: "note" | "status" | "edit"; body: string };
 
@@ -58,14 +57,14 @@ const toApplicant = (r: Row): Applicant => ({
   updatedAt: r.updated_at,
 });
 
-type ListedRow = Row & { availability: Availability["status"] | null; last_call: string | null; keywords: string; status_since: string | null; last_touched: string | null };
-const LISTED = `*, ${AVAILABILITY} AS availability, ${LAST_CALL} AS last_call,
+type ListedRow = Row & { last_call: string | null; keywords: string; status_since: string | null; last_touched: string | null };
+const LISTED = `*, ${LAST_CALL} AS last_call,
   (SELECT json_group_array(word) FROM (SELECT word FROM keywords WHERE email = applications.email AND removed = 0 ORDER BY word)) AS keywords,
   (SELECT max(created_at) FROM activity WHERE email = applications.email AND kind = 'status') AS status_since,
   (SELECT max(created_at) FROM activity WHERE email = applications.email AND admin IS NOT NULL AND kind IN ('note', 'status')) AS last_touched`;
 const toListed = (r: ListedRow, milesTo: (a: Applicant) => number | null): ListedApplicant => {
   const a = toApplicant(r);
-  return { ...a, miles: milesTo(a), availability: r.availability, lastCall: r.last_call, keywords: JSON.parse(r.keywords), statusSince: [r.created_at, r.status_since ?? ""].sort()[1], lastTouched: r.last_touched };
+  return { ...a, miles: milesTo(a), lastCall: r.last_call, keywords: JSON.parse(r.keywords), statusSince: [r.created_at, r.status_since ?? ""].sort()[1], lastTouched: r.last_touched };
 };
 
 /** One row per person: their newest application. */
@@ -129,7 +128,7 @@ export async function mapApplicants(db: D1Database, filters: Filters) {
       continue;
     }
     const place = places.get(a.zip) ?? { zip: a.zip, name: formatPlace(a), ...point, people: [] };
-    place.people.push({ id: a.id, name: a.name, detail: [summarize(a), a.availability && availabilityNames[a.availability].toLowerCase()].filter(Boolean).join(", ").replace(/^./, (c) => c.toUpperCase()) });
+    place.people.push({ id: a.id, name: a.name, detail: summarize(a).replace(/^./, (c) => c.toUpperCase()) });
     places.set(a.zip, place);
   }
   return { places: [...places.values()], missing };
@@ -188,7 +187,7 @@ export async function setStatus(db: D1Database, ids: number[], status: Status, a
 }
 
 /** Every table that holds something about a person, by email. Applications go last, because ids are looked up there. */
-const PERSON_TABLES = ["activity", "calls", "resumes", "scheduled_calls", "resume_files", "keywords", "orientation", "placements", "applications"];
+const PERSON_TABLES = ["activity", "resumes", "scheduled_calls", "resume_files", "keywords", "orientation", "placements", "applications"];
 
 /** Deletes everything held about each person, including earlier applications, calls, and notes. */
 export async function deleteApplicants(env: CloudflareEnv, ids: number[]) {

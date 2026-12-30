@@ -6,7 +6,7 @@ import { cleanEmail } from "@/lib/application";
 import { requireAdmin } from "@/lib/auth";
 import type { SaveResult } from "@/lib/contractor";
 import { sendTest } from "@/lib/email";
-import { canEmail, loadSite, parseDetails, saveStatements } from "@/lib/settings";
+import { canTryEmail, loadSite, parseDetails, saveStatements } from "@/lib/settings";
 import type { CallResult } from "./call-actions";
 
 export async function saveSettings(_: SaveResult, form: FormData): Promise<SaveResult> {
@@ -43,15 +43,27 @@ export async function removeAdmin(email: string): Promise<CallResult> {
   return { ok: true, message: "Removed." };
 }
 
-export async function testEmail(): Promise<CallResult> {
+/** Sends one email, and only turns email on if Resend accepts it. */
+export async function turnOnEmail(): Promise<CallResult> {
   const admin = await requireAdmin();
   const { env } = getCloudflareContext();
-  if (!canEmail(env, await loadSite(env))) return { ok: false, message: "Finish the steps above first." };
+  const site = await loadSite(env);
+  if (!canTryEmail(env, site)) return { ok: false, message: "Finish the steps above first." };
   try {
     await sendTest(env, admin);
   } catch (error) {
-    console.error("The test email failed:", error);
-    return { ok: false, message: "Resend didn’t accept the email. Check that your domain is verified there, and that the address to send from uses it." };
+    console.error("Turning on email failed:", error);
+    return { ok: false, message: "Resend didn’t accept the email, so email is still off. Check that your domain is verified there, and that “Send email from” uses it." };
   }
-  return { ok: true, message: `Sent to ${admin}. Check your inbox.` };
+  await env.DB.batch(saveStatements(env.DB, { emailOnFor: site.fromEmail }));
+  revalidatePath("/", "layout");
+  return { ok: true, message: `Email is on. We sent a test to ${admin}.` };
+}
+
+export async function turnOffEmail(): Promise<CallResult> {
+  await requireAdmin();
+  const { DB } = getCloudflareContext().env;
+  await DB.batch(saveStatements(DB, { emailOnFor: "" }));
+  revalidatePath("/", "layout");
+  return { ok: true, message: "Email is off." };
 }

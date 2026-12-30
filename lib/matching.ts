@@ -8,7 +8,6 @@ type Person = {
   licensed: boolean | null;
   licenseNumber: string | null;
   yearsExperience: number | null;
-  availability: string | null;
   keywords: string[];
 };
 
@@ -53,7 +52,7 @@ function experience(need: Need, p: Person): Check | null {
 /** Compares one person with what a company needs. Skills only change the order, because resumes leave a lot out. */
 export function matchPerson(need: Need, p: Person): Match {
   const where = place(need, p);
-  const found = [license(need, p), experience(need, p), p.availability === "unavailable" ? { answer: "no", text: "Said they’re unavailable" } : p.availability === "available" ? { answer: "yes", text: "Available" } : null];
+  const found = [license(need, p), experience(need, p)];
   const checks = [{ answer: where.answer, text: where.text }, ...found.filter((c) => c !== null)] as Check[];
   const misses = checks.filter((c) => c.answer === "no").length + (where.far ? 1 : 0);
   const have = new Set(p.keywords.map((k) => k.toLowerCase()));

@@ -87,9 +87,3 @@ export function phoneProblem(value: string, locale: Locale = "en"): string | nul
 
 /** Digits that are the same however a number was typed: without a U.S. country code or punctuation. */
 export const phoneKey = (value: string) => usDigits(value) ?? value.replace(/\D/g, "");
-
-/** The international form phone systems use, such as +15551234567. */
-export function e164(value: string) {
-  const us = usDigits(value);
-  return us === null ? `+${value.replace(/\D/g, "")}` : `+1${us}`;
-}

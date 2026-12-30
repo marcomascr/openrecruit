@@ -9,7 +9,7 @@ declare global {
     APPLY_LIMIT: RateLimit;
     LOGIN_LIMIT: RateLimit;
     /** The AdminFeed class in worker/index.ts. */
-    ADMIN_FEED: { getByName(name: string): { notify(): Promise<void>; heardCall(event: import("./lib/live-call").CallEvent): Promise<void>; waiting(person: number): Promise<void>; currentCall(): Promise<import("./lib/live-call").LiveCall | null>; fetch(request: Request): Promise<Response> } };
+    ADMIN_FEED: { getByName(name: string): { notify(): Promise<void>; waiting(person: number): Promise<void>; fetch(request: Request): Promise<Response> } };
     /** The VideoRoom class in worker/index.ts. One for each interview link. */
     VIDEO_ROOM: { getByName(name: string): { open(person: number, language: "en" | "es", until: number): Promise<void>; hostKey(): Promise<string>; info(): Promise<{ language: "en" | "es"; until: number } | null>; remove(): Promise<void>; fetch(request: Request): Promise<Response> } };
     /** Optional. Lets video through on networks that block direct calls. */
@@ -22,9 +22,6 @@ declare global {
     ADMIN_EMAILS?: string;
     /** Lets scripts/watch-resumes.mjs add people. See scripts/import-key.mjs. */
     IMPORT_KEY?: string;
-    QUO_API_KEY?: string;
-    /** Only set to test against a stand-in for Quo. */
-    QUO_API_URL?: string;
     /** Workers AI */
     AI: { run(model: string, input: object): Promise<unknown>; toMarkdown(file: MarkdownDocument, options?: ConversionRequestOptions): Promise<ConversionResponse> };
   }

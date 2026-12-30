@@ -19,7 +19,7 @@ export function PasskeySignIn() {
     try {
       answer = await startAuthentication({ optionsJSON: start.options });
     } catch {
-      return setError("No passkey was used. Try again, or get a code by email.");
+      return setError("No passkey was used. Try again, or sign in another way.");
     }
     // Goes to the dashboard when it works.
     const result = await completePasskeySignIn(answer);

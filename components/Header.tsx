@@ -10,7 +10,8 @@ const bar = "wrap flex h-18 items-center justify-between gap-6";
 const wordmark = "py-2 text-lg font-semibold tracking-[-0.03em]";
 const toggle = "-mr-2 min-h-11 px-2 text-[0.8125rem] font-medium uppercase tracking-[0.04em]";
 
-export function Header({ name }: { name: string }) {
+/** `signIn` is false while email is off, because applicants sign in with an emailed code. */
+export function Header({ name, signIn }: { name: string; signIn: boolean }) {
   const overHero = usePathname() === "/";
   const [scrolled, setScrolled] = useState(false);
   const menu = useRef<HTMLDialogElement>(null);
@@ -50,9 +51,11 @@ export function Header({ name }: { name: string }) {
               {item.label}
             </Link>
           ))}
-          <Link href={links.account} prefetch={false} className="py-2 text-xs font-medium tracking-[0.03em] uppercase underline-offset-8 hover:underline">
-            Applicant Sign In
-          </Link>
+          {signIn && (
+            <Link href={links.account} prefetch={false} className="py-2 text-xs font-medium tracking-[0.03em] uppercase underline-offset-8 hover:underline">
+              Applicant Sign In
+            </Link>
+          )}
           <div className="flex gap-2">
             <Button href={links.hire} variant={clear ? "secondaryOnDark" : "secondary"} className="min-h-10! px-4! text-xs!">
               Find Talent
@@ -83,11 +86,13 @@ export function Header({ name }: { name: string }) {
                   </Link>
                 </li>
               ))}
-              <li className="border-b border-line">
-                <Link href={links.account} prefetch={false} onClick={close} className="block py-4 text-2xl font-medium tracking-[-0.03em] uppercase">
-                  Applicant Sign In
-                </Link>
-              </li>
+              {signIn && (
+                <li className="border-b border-line">
+                  <Link href={links.account} prefetch={false} onClick={close} className="block py-4 text-2xl font-medium tracking-[-0.03em] uppercase">
+                    Applicant Sign In
+                  </Link>
+                </li>
+              )}
             </ul>
             <div className="grid gap-3" onClick={close}>
               <Button href={links.apply}>Apply Now</Button>

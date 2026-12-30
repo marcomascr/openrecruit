@@ -1,21 +1,17 @@
 import type { Activity, Applicant } from "./applicants";
-import { availabilityNames, formatPlace, isStatus, statuses, summarize } from "./application";
-import type { Call, Line } from "./calls";
+import { formatPlace, isStatus, statuses, summarize } from "./application";
 import { formatPhone } from "./contact";
 import { formatSource } from "./source";
 import { readCheck, TDLR } from "./tdlr";
 
 const LONG = 160;
 
-/** `detail` is more text, and `lines` is a call's transcript. An entry has at most one of them. */
-export type Entry = { key: string; type: string; at: string; author?: string; summary: string; detail?: string; lines?: Line[] };
+export type Entry = { key: string; type: string; at: string; author?: string; summary: string; detail?: string };
 
 /** Everything that has happened with one person, newest first. `applications` is newest first too. */
-export const timelineOf = (applications: Applicant[], activity: Activity[], calls: Call[]): Entry[] =>
+export const timelineOf = (applications: Applicant[], activity: Activity[]): Entry[] =>
   [
-    // Each transcript also left a note saying it arrived. The call itself says more.
-    ...activity.filter((a) => !(a.admin === "Quo" && a.body === "Call transcript added.")).map(fromActivity),
-    ...calls.map(fromCall),
+    ...activity.map(fromActivity),
     ...applications.map((a, i) => fromApplication(a, i, applications.length)),
   ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 
@@ -33,17 +29,6 @@ function fromActivity({ id, created_at: at, admin, kind, body }: Activity): Entr
     return { ...entry, type: "Details", summary: `Changed: ${changed.join(", ")}`, detail: body };
   }
   return { ...entry, type: "Note", summary: lines[0], detail: lines.length > 1 || body.length > LONG ? body : undefined };
-}
-
-function fromCall({ id, startedAt, duration, lines, availability }: Call): Entry {
-  const length = duration < 60 ? "Under 1 minute" : `${Math.round(duration / 60)} min`;
-  return {
-    key: `call-${id}`,
-    type: "Call",
-    at: startedAt,
-    summary: `${length}, with transcript${availability && availability.status !== "unclear" ? `. ${availabilityNames[availability.status]} for work` : ""}`,
-    lines,
-  };
 }
 
 function fromApplication(a: Applicant, index: number, total: number): Entry {

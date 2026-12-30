@@ -7,6 +7,7 @@ import { givesAway } from "@/lib/anonymous";
 import { requireAdmin } from "@/lib/auth";
 import { getCompany } from "@/lib/contractors";
 import { sendLetter } from "@/lib/email";
+import { canEmail, loadSite } from "@/lib/settings";
 import { notifyAdmins } from "@/lib/live";
 import { setPlacement } from "@/lib/placements";
 import type { CallResult } from "./call-actions";
@@ -29,6 +30,7 @@ export async function emailProfile(personId: number, companyId: number, needId: 
   if (!company.email) return { ok: false, message: "Add an email address for this contractor first." };
   if (needId && !needs.some((n) => n.id === needId && !n.closedAt)) return { ok: false, message: "This need is closed, or no longer exists." };
   if (!agreed) return { ok: false, message: "Get the candidate’s OK first." };
+  if (!canEmail(env, await loadSite(env))) return { ok: false, message: "Email is off. Turn it on in Business settings first." };
   const { title, text } = tidy(subject, body);
   if (!title || !text) return { ok: false, message: "Write a subject and a message." };
   if (title.length > 150 || text.length > 4000) return { ok: false, message: tooLong };
@@ -69,6 +71,7 @@ export async function emailCandidate(id: number, subject: string, body: string):
   const { env } = getCloudflareContext();
   const person = (await getApplicant(env.DB, id))?.current;
   if (!person) return { ok: false, message: "This candidate no longer exists." };
+  if (!canEmail(env, await loadSite(env))) return { ok: false, message: "Email is off. Turn it on in Business settings first." };
   const { title, text } = tidy(subject, body);
   if (!title || !text) return { ok: false, message: "Write a subject and a message." };
   if (title.length > 150 || text.length > 4000) return { ok: false, message: tooLong };

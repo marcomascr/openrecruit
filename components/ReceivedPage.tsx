@@ -1,7 +1,10 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { orientationOpen } from "@/lib/flags";
 import { isStateCode, licenseGuidance, licensing } from "@/lib/licensing";
+import { canEmail } from "@/lib/settings";
+import { getSite } from "@/lib/site-page";
 import { links } from "@/lib/site";
 import { text, type Locale } from "@/lib/text";
 import { Button } from "./Button";
@@ -14,6 +17,7 @@ export type ReceivedProps = { searchParams: Promise<{ state?: string | string[];
 /** The confirmation page in either language. */
 export async function ReceivedPage({ locale, searchParams }: ReceivedProps & { locale: Locale }) {
   const { state, licensed } = await searchParams;
+  const emailOn = canEmail(getCloudflareContext().env, await getSite());
   const { received: say, other } = text[locale];
   const place = licensed === "no" && typeof state === "string" && isStateCode(state) ? licensing[state] : null;
   const query = place ? `?${new URLSearchParams({ state: String(state), licensed: "no" })}` : "";
@@ -31,9 +35,11 @@ export async function ReceivedPage({ locale, searchParams }: ReceivedProps & { l
         ) : (
           orientationOpen && <Button href={locale === "es" ? links.orientationSpanish : links.orientation}>{say.orientation}</Button>
         )}
-        <p className="mt-12 text-muted">
-          {say.changed} <Link href={links.account} className="text-black underline underline-offset-4">{say.signIn}</Link>
-        </p>
+        {emailOn && (
+          <p className="mt-12 text-muted">
+            {say.changed} <Link href={links.account} className="text-black underline underline-offset-4">{say.signIn}</Link>
+          </p>
+        )}
         <p className="mt-4">
           <Link href={`${text[other.locale].path}/received${query}`} lang={other.locale} hrefLang={other.locale} className="underline underline-offset-4">{other.locale === "es" ? "Ver en español" : "View in English"}</Link>
         </p>

@@ -145,5 +145,3 @@ export function describeChanges(before: Application, after: Application) {
   ];
   return rows.filter(([, a, b]) => a !== b).map(([label, a, b]) => `${label}: ${a} to ${b}`).join("\n");
 }
-
-export const availabilityNames = { available: "Available", unavailable: "Unavailable", unclear: "Unclear" } as const;

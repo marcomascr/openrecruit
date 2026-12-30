@@ -21,6 +21,6 @@ export async function completePasskeySignIn(response: AuthenticationResponseJSON
     console.error("Passkey sign-in failed:", error);
     return false;
   });
-  if (!ok) return { error: "That passkey didn’t work. Get a code by email instead." };
+  if (!ok) return { error: "That passkey didn’t work. Sign in another way." };
   redirect("/admin");
 }

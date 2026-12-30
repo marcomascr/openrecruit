@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { changeStatus, removeApplicants } from "@/app/admin/actions";
 import type { ListedApplicant } from "@/lib/applicants";
-import { formatLicensed, availabilityNames, formatExperience, formatLanguages, summarize } from "@/lib/application";
+import { formatLicensed, formatExperience, formatLanguages, summarize } from "@/lib/application";
 import { formatMiles } from "@/lib/format";
 import { licensing } from "@/lib/licensing";
 import type { Sort, SortKey } from "@/lib/sorting";
@@ -102,7 +102,7 @@ export function ApplicantTable({ applicants, wanted, near, query, sorts, sortHre
             {heading("state", "State", "hidden xl:table-cell")}
             {heading("license", "License", "hidden xl:table-cell")}
             {heading("experience", "Experience", "hidden xl:table-cell")}
-            {heading("availability", "Availability", "hidden min-[85rem]:table-cell")}
+            {heading("lastCall", "Last call", "hidden min-[85rem]:table-cell")}
             {near && heading("distance", "Distance", "hidden sm:table-cell")}
             {heading("applied", "Applied", "hidden sm:table-cell")}
             {heading("status", "Status")}
@@ -140,8 +140,7 @@ export function ApplicantTable({ applicants, wanted, near, query, sorts, sortHre
               </td>
               <td className="hidden py-3 pr-4 whitespace-nowrap xl:table-cell">{formatExperience(a.yearsExperience)}</td>
               <td className="hidden py-3 pr-4 whitespace-nowrap min-[85rem]:table-cell">
-                {a.availability ? availabilityNames[a.availability] : <span className="text-muted">Unknown</span>}
-                {a.called && <span className="block text-muted">Called {a.called}</span>}
+                {a.called ?? <span className="text-muted">None</span>}
               </td>
               {near && <td className="hidden py-3 pr-4 whitespace-nowrap sm:table-cell">{a.miles !== null && formatMiles(a.miles)}</td>}
               <td className="hidden max-w-36 py-3 pr-4 whitespace-nowrap sm:table-cell">

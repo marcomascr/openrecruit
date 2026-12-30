@@ -1,12 +1,11 @@
 import { DurableObject } from "cloudflare:workers";
 // @ts-ignore: created by `opennextjs-cloudflare build`
 import app from "../.open-next/worker.js";
-import { currentCall, nextCall, type CallEvent, type LiveCall } from "../lib/live-call";
 import { readSession, roles, sha256 } from "../lib/session";
 import { closed, iceServers, isToken, join, LOST_AFTER_MS, newToken, readMessage, type FromRoom, type IceServer, type Seat } from "../lib/video";
 
 /**
- * Holds the live connections from open admin pages. It only ever sends the word "changed" or "call",
+ * Holds the live connections from open admin pages. It only ever sends the word "changed", or who is waiting for an interview,
  * and each page then fetches the details itself, which checks its sign-in again.
  * Connections hibernate, so idle dashboards cost nothing to keep open.
  */
@@ -20,19 +19,6 @@ export class AdminFeed extends DurableObject<CloudflareEnv> {
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server);
     return new Response(null, { status: 101, webSocket: client });
-  }
-
-  /** Remembers who is on the phone, and tells the open pages when that changed. */
-  async heardCall(event: CallEvent) {
-    const now = (await this.ctx.storage.get<LiveCall>("call")) ?? null;
-    const next = nextCall(now, event);
-    if (next === now) return;
-    await this.ctx.storage.put("call", next);
-    this.tell("call");
-  }
-
-  async currentCall() {
-    return currentCall((await this.ctx.storage.get<LiveCall>("call")) ?? null);
   }
 
   /** A candidate opened their video interview and nobody is there yet. */

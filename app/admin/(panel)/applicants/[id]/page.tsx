@@ -3,9 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { checkLicense } from "@/app/admin/license-actions";
-import { getCalls } from "@/app/admin/call-actions";
 import { ActionButton } from "@/components/admin/ActionButton";
-import { AvailabilityPanel } from "@/components/admin/AvailabilityPanel";
 import { EditDetails } from "@/components/admin/EditDetails";
 import { KeywordPanel } from "@/components/admin/KeywordPanel";
 import { ScheduledCallRow, ScheduleForm } from "@/components/admin/NextCalls";
@@ -18,7 +16,7 @@ import { Timeline } from "@/components/admin/Timeline";
 import { getApplicant, type Applicant } from "@/lib/applicants";
 import { formatLanguages } from "@/lib/application";
 import { requireAdmin } from "@/lib/auth";
-import { getCallRecord } from "@/lib/calls";
+import { getRecord } from "@/lib/calls";
 import { formatPhone } from "@/lib/contact";
 import { parseFilters, toQuery } from "@/lib/filters";
 import { formatDay, formatYears } from "@/lib/format";
@@ -50,12 +48,11 @@ export default async function ApplicantPage({ params, searchParams }: Props) {
   const { current, earlier, activity } = person;
   // Links to an earlier application lead to the person's current one.
   if (current.id !== id) redirect(`/admin/applicants/${current.id}`);
-  const [{ calls, resume, scheduled, sharedWith }, file, keywords, known, orientation] = await Promise.all([getCallRecord(DB, current.email), getFile(DB, current.email), getKeywords(DB, current.email), countKeywords(DB), getOrientation(DB, current.email)]);
+  const [{ resume, scheduled }, file, keywords, known, orientation] = await Promise.all([getRecord(DB, current.email), getFile(DB, current.email), getKeywords(DB, current.email), countKeywords(DB), getOrientation(DB, current.email)]);
 
   const licenseCheck = latestCheck(activity, current.licenseNumber);
   const zone = timeZoneOf(current);
   const tel = `tel:${current.phone.replace(/[^\d+]/g, "")}`;
-  const followUp = resume?.findings.followUp;
   const contact: [string, React.ReactNode][] = [
     ["Phone", <a key="phone" href={tel} className={link}>{formatPhone(current.phone)}</a>],
     ["Email", <a key="email" href={`mailto:${encodeURIComponent(current.email)}`} className={link}>{current.email}</a>],
@@ -88,27 +85,13 @@ export default async function ApplicantPage({ params, searchParams }: Props) {
         <div className="min-w-0">
           <NoteForm action={addNote.bind(null, current.id)} />
 
-          {sharedWith > 0 && (
-            <p className="mt-6 border border-black px-4 py-3 text-sm font-medium">
-              {sharedWith === 1 ? "Another candidate uses" : `${sharedWith} other candidates use`} this phone number. Check who is speaking before you use these calls.
-            </p>
-          )}
-
           <section aria-labelledby="timeline-title" className="mt-6">
-            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
-              <h2 id="timeline-title" className={`${heading} pt-2`}>Timeline</h2>
-              <ActionButton action={getCalls.bind(null, current.id)} label="Check Quo for calls" busy="Checking…" />
-            </div>
-            <Timeline applications={[current, ...earlier]} activity={activity} calls={calls} />
-            {!calls.length && (
-              <p className="mt-2 text-sm leading-relaxed text-muted">Calls appear here a few minutes after you hang up, if you call from Quo with recording on. Tell people they are being recorded.</p>
-            )}
+            <h2 id="timeline-title" className={heading}>Timeline</h2>
+            <Timeline applications={[current, ...earlier]} activity={activity} />
           </section>
         </div>
 
         <aside aria-label="Candidate details" className="grid min-w-0 content-start gap-8">
-          <AvailabilityPanel applicantId={id} calls={calls} />
-
           <section aria-labelledby="contact-title">
             <h2 id="contact-title" className={heading}>Contact</h2>
             <dl className="mt-3 grid gap-3">
@@ -139,21 +122,18 @@ export default async function ApplicantPage({ params, searchParams }: Props) {
                 <span className="block text-sm text-muted">{resume.approvedAt ? `Approved ${formatDay(resume.approvedAt)}` : "Draft, not approved"}</span>
               </p>
             )}
-            {(resume || calls.length > 0 || file?.readable) && (
+            {(resume || file?.readable) && (
               <Link href={`/admin/applicants/${id}/resume/edit`} prefetch={false} className={`inline-flex min-h-11 items-center text-sm ${link}`}>{resume ? "Review and edit" : "Make a clean resume"}</Link>
             )}
           </section>
 
-          <KeywordPanel applicantId={id} keywords={keywords} known={known.map((k) => k.word)} canRead={calls.length > 0 || !!file?.readable} />
+          <KeywordPanel applicantId={id} keywords={keywords} known={known.map((k) => k.word)} canRead={!!file?.readable} />
 
           {(orientation || orientationOpen) && <OrientationPanel orientation={orientation} />}
 
           <section aria-labelledby="next-title">
             <h2 id="next-title" className={heading}>Next call</h2>
             {scheduled.length > 0 && <ul>{scheduled.map((call) => <ScheduledCallRow key={call.id} call={call} />)}</ul>}
-            {followUp && !scheduled.length && (
-              <p className="mt-3 text-sm leading-relaxed text-muted">From the call on {formatDay(followUp.sources[0].startedAt)}: {followUp.text}</p>
-            )}
             <details>
               <summary className={`min-h-11 cursor-pointer py-3 text-sm ${link}`}>Schedule a call</summary>
               <ScheduleForm applicantId={id} />
@@ -162,7 +142,7 @@ export default async function ApplicantPage({ params, searchParams }: Props) {
 
           <details>
             <summary className={`min-h-11 cursor-pointer py-3 text-sm ${link}`}>Delete this candidate</summary>
-            <p className="leading-relaxed text-muted">This removes their information, earlier applications, calls, resume, orientation progress, and notes. It can’t be undone.</p>
+            <p className="leading-relaxed text-muted">This removes their information, earlier applications, scheduled calls, resume, orientation progress, and notes. It can’t be undone.</p>
             <form action={removeApplicant.bind(null, id)} className="mt-3">
               <button type="submit" className="min-h-11 cursor-pointer border border-black px-5 text-sm font-medium transition-colors hover:bg-black hover:text-white">Delete permanently</button>
             </form>

@@ -4,7 +4,7 @@ import { defaultSite, type Site } from "./site";
 // The Worker entry could use this file too, so keep Next.js imports out of it. Pages use getSite in site-page.ts.
 
 type Env = Pick<CloudflareEnv, "DB">;
-export type SiteDetails = Omit<Site, "ready" | "description">;
+export type SiteDetails = Omit<Site, "ready" | "description" | "emailOnFor">;
 
 /** The business behind this site, or the defaults for whatever isn't saved yet. */
 export async function loadSite({ DB }: Env): Promise<Site> {
@@ -13,11 +13,14 @@ export async function loadSite({ DB }: Env): Promise<Site> {
   return { ...defaultSite, ...saved, ready: !!saved.name };
 }
 
-export const saveStatements = (DB: CloudflareEnv["DB"], details: Partial<SiteDetails>) =>
+export const saveStatements = (DB: CloudflareEnv["DB"], details: Partial<SiteDetails & Pick<Site, "emailOnFor">>) =>
   Object.entries(details).map(([key, value]) => DB.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value").bind(key, value));
 
-/** Email needs both a Resend key and an address to send from. */
-export const canEmail = (env: Pick<CloudflareEnv, "RESEND_API_KEY">, site: Pick<Site, "fromEmail">) => !!env.RESEND_API_KEY && !!site.fromEmail;
+/** Everything a first test email needs: a Resend key and an address to send from. */
+export const canTryEmail = (env: Pick<CloudflareEnv, "RESEND_API_KEY">, site: Pick<Site, "fromEmail">) => !!env.RESEND_API_KEY && !!site.fromEmail;
+
+/** Email stays off, and everything that needs it stays hidden, until Resend has accepted an email from this address. */
+export const canEmail = (env: Pick<CloudflareEnv, "RESEND_API_KEY">, site: Pick<Site, "fromEmail" | "emailOnFor">) => canTryEmail(env, site) && site.emailOnFor === site.fromEmail;
 
 /** Text on one line. Line breaks and hidden characters have no place in a name, and could break an email's headers. */
 const line = (value: unknown, max: number) => String(value ?? "").replace(/[\p{Cc}\p{Cf}\u2028\u2029]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, max);

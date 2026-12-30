@@ -17,8 +17,7 @@
 	"images": {
 		"binding": "IMAGES"
 	},
-	// The Deploy to Cloudflare button makes the database, storage and file bucket, and fills in their ids.
-	// Without the button: `npx wrangler d1 create openrecruit` and `npx wrangler kv namespace create AUTH` print the ids to put here.
+	// scripts/setup.mjs and the Deploy to Cloudflare button make the database, storage and file bucket, and fill in these ids.
 	"d1_databases": [
 		{
 			"binding": "DB",
@@ -33,14 +32,14 @@
 			"id": "00000000000000000000000000000000"
 		}
 	],
-	// Resume files. Without the button: `npx wrangler r2 bucket create openrecruit-resumes`. Keep it private.
+	// Resume files. Keep it private.
 	"r2_buckets": [
 		{
 			"binding": "RESUMES",
 			"bucket_name": "openrecruit-resumes"
 		}
 	],
-	// Reads resumes and call transcripts. See lib/ai.ts.
+	// Reads resumes. See lib/ai.ts.
 	"ai": {
 		"binding": "AI",
 		"remote": true
@@ -92,7 +91,7 @@
 		}
 	],
 	// Secrets are added in the Cloudflare dashboard, never here. SETUP_CODE is the only one needed. Optional ones:
-	// RESEND_API_KEY (email), QUO_API_KEY (calls), IMPORT_KEY (the resume script), ADMIN_EMAILS (more admins),
+	// RESEND_API_KEY (email), IMPORT_KEY (the resume script), ADMIN_EMAILS (more admins),
 	// TURN_KEY_ID and TURN_KEY_API_TOKEN (video interviews on strict networks).
 	"vars": {
 		// "on" opens the Day One Ready orientation. Keep it "off" until a licensed electrician has checked it. See ELECTRICIAN_REVIEW.md.

@@ -8,10 +8,8 @@ export const PAGE_SIZE = 50;
 /** People who applied before the form asked everyone. Their saved 0 is only a placeholder. */
 const NOT_ASKED = "(licensed = 0 AND experience_asked = 0)";
 
-/** What they said on the newest call where it came up, or NULL. */
-export const AVAILABILITY = `(SELECT json_extract(c.availability, '$.status') FROM calls c
-  WHERE c.email = applications.email AND json_extract(c.availability, '$.status') IN ('available', 'unavailable') ORDER BY c.started_at DESC LIMIT 1)`;
-export const LAST_CALL = "(SELECT max(c.started_at) FROM calls c WHERE c.email = applications.email)";
+/** When a scheduled call was last marked done. */
+export const LAST_CALL = "(SELECT max(c.done_at) FROM scheduled_calls c WHERE c.email = applications.email AND c.kind = 'call')";
 
 /** How many of the chosen keywords they have. Takes the keywords as a JSON list. */
 const MATCHED = "(SELECT count(*) FROM keywords k WHERE k.email = applications.email AND k.removed = 0 AND k.word IN (SELECT value FROM json_each(?)))";
@@ -28,8 +26,6 @@ const columns: Record<SortKey, string> = {
   city: "nullif(city, '') COLLATE NOCASE",
   license: "iif(license_known, licensed, NULL)",
   status: "CASE status WHEN 'new' THEN 0 WHEN 'contacted' THEN 1 WHEN 'qualified' THEN 2 WHEN 'placed' THEN 3 ELSE 4 END",
-  // People we don't know about go between the two.
-  availability: `CASE ${AVAILABILITY} WHEN 'available' THEN 0 WHEN 'unavailable' THEN 2 ELSE 1 END`,
   lastCall: LAST_CALL,
   nextCall: "(SELECT min(n.at) FROM scheduled_calls n WHERE n.email = applications.email AND n.done_at IS NULL AND n.kind = 'call')",
 };
@@ -59,7 +55,6 @@ export type Filters = {
   since: keyof typeof periods | null;
   /** "heard:" and one of the choices, or "link:" and a utm_source. */
   source: string | null;
-  availability: "available" | "unavailable" | null;
   status: Status | null;
   keywords: string[];
   /** Whether they need all of the keywords, or any of them. */
@@ -100,7 +95,6 @@ export function parseFilters(params: URLSearchParams): Filters {
   const near = /^\d{5}$/.test(params.get("near") ?? "") ? params.get("near") : null;
   const within = Number(params.get("within"));
   const years = params.get("years");
-  const availability = params.get("availability");
   const view = params.get("view") ?? "";
   // The first spelling of each wins.
   const keywords = [...new Map(params.getAll("kw").map(cleanKeyword).filter(Boolean).reverse().map((k) => [k.toLowerCase(), k])).values()].reverse().slice(0, 30);
@@ -117,7 +111,6 @@ export function parseFilters(params: URLSearchParams): Filters {
     since: Object.hasOwn(periods, since) ? (since as keyof typeof periods) : null,
     source: parseSourceFilter(params.get("source") ?? ""),
     status: isStatus(status) ? status : null,
-    availability: availability === "available" || availability === "unavailable" ? availability : null,
     keywords,
     match,
     sorts: parseSorts(params, { near, keywords, match }),
@@ -141,7 +134,6 @@ export function toQuery(f: Filters) {
   if (f.since) params.set("since", f.since);
   if (f.source) params.set("source", f.source);
   if (f.status) params.set("status", f.status);
-  if (f.availability) params.set("availability", f.availability);
   for (const word of f.keywords) params.append("kw", word);
   if (f.keywords.length > 1 && f.match === "any") params.set("match", "any");
   if (!sameSorts(f.sorts, defaultSorts(f))) for (const { key, dir } of f.sorts) params.append("sort", `${key}.${dir}`);
@@ -216,10 +208,6 @@ export function filterSql(f: Filters, zips: string) {
     const [kind, name] = splitSource(f.source);
     parts.push(kind === "heard" ? "heard_from = ?" : "utm_source = ? COLLATE NOCASE");
     values.push(name);
-  }
-  if (f.availability) {
-    parts.push(`${AVAILABILITY} = ?`);
-    values.push(f.availability);
   }
   if (f.keywords.length) {
     parts.push(`${MATCHED} >= ?`);

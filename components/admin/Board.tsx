@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useOptimistic, useState, useTransition } from "react";
 import { changeStatus } from "@/app/admin/actions";
 import type { ListedApplicant } from "@/lib/applicants";
-import { availabilityNames, statuses, summarize, type Status } from "@/lib/application";
+import { statuses, summarize, type Status } from "@/lib/application";
 import { formatMiles } from "@/lib/format";
 import { StatusSelect } from "./StatusSelect";
 
@@ -73,7 +73,6 @@ export function Board({ columns, query }: Props) {
                     <Link draggable={false} href={`/admin/applicants/${c.id}?${new URLSearchParams({ back: query })}`} prefetch={false} className="font-medium wrap-anywhere underline-offset-4 hover:underline">{c.name}</Link>
                     <p className="text-muted">{c.city && `${c.city}, `}{c.state}{c.miles !== null && `, ${formatMiles(c.miles)} away`}</p>
                     <p className="text-muted">{summarize(c).replace(/^./, (l) => l.toUpperCase())}</p>
-                    {c.availability && <p className="font-medium">{availabilityNames[c.availability]}</p>}
                     <Words words={c.keywords} matched={c.matched} />
                     <div className="mt-2.5 flex items-center justify-between gap-2">
                       <StatusSelect id={c.id} name={c.name} status={moves[c.id] ?? c.status} />

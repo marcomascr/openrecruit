@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { byBestMatch, matchPerson } from "../lib/matching.ts";
 
 const need = { zip: "75201", state: "TX", within: 25, license: "none", years: 0, keywords: [] };
-const person = { zip: "75212", state: "TX", miles: 5, licensed: false, licenseNumber: null, yearsExperience: 0, availability: null, keywords: [] };
+const person = { zip: "75212", state: "TX", miles: 5, licensed: false, licenseNumber: null, yearsExperience: 0, keywords: [] };
 const group = (n, p) => matchPerson({ ...need, ...n }, { ...person, ...p }).group;
 
 test("distance", () => {
@@ -25,11 +25,10 @@ test("license", () => {
   assert.equal(group({ license: "any" }, {}), "close");
 });
 
-test("experience and availability", () => {
+test("experience", () => {
   assert.equal(group({ years: 2 }, { yearsExperience: 2 }), "fits");
   assert.equal(group({ years: 2 }, { yearsExperience: null }), "ask");
   assert.equal(group({ years: 2, license: "any" }, {}), null);
-  assert.equal(group({}, { availability: "unavailable" }), "close");
 });
 
 test("skills only change the order", () => {

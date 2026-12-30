@@ -22,15 +22,15 @@ async function find(id: number) {
 }
 const gone: CallResult = { ok: false, message: "This candidate no longer exists." };
 
-/** `nothing` means there was no resume or call to read. */
+/** `nothing` means there was no resume to read. */
 export async function makeKeywords(id: number): Promise<CallResult & { nothing?: boolean }> {
   const { env, email } = await find(id);
   if (!email) return gone;
   try {
     const found = await findKeywords(env, email);
-    if (found === null) return { ok: false, message: "Add a resume or a call first.", nothing: true };
+    if (found === null) return { ok: false, message: "Add a resume first.", nothing: true };
     refresh();
-    return { ok: true, message: found ? "" : "Nothing in the resume or calls stood out as a keyword." };
+    return { ok: true, message: found ? "" : "Nothing in the resume stood out as a keyword." };
   } catch (error) {
     console.error("Finding keywords failed:", error);
     return { ok: false, message: "The keywords couldn’t be made. Try again in a minute." };

@@ -1,3 +1,4 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { Metadata } from "next";
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
@@ -6,6 +7,7 @@ import { OrientationSections } from "@/components/OrientationSections";
 import { ui } from "@/content/orientation/ui";
 import { orientationOpen } from "@/lib/flags";
 import { links } from "@/lib/site";
+import { canEmail } from "@/lib/settings";
 import { getSite } from "@/lib/site-page";
 import bender from "@/public/photos/conduit-bender.jpg";
 import layoutTable from "@/public/photos/conduit-layout.jpg";
@@ -31,6 +33,7 @@ const steps = orientationOpen
 
 export default async function Home() {
   const site = await getSite();
+  const emailOn = canEmail(getCloudflareContext().env, site);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -130,7 +133,7 @@ export default async function Home() {
         id="candidates"
         title="Your first step into the electrical trade."
         body="You don’t need years of experience to get started. We help motivated people find opportunities in electrical construction."
-        benefits={[...(orientationOpen ? ["Free online orientation"] : []), "No experience needed to apply", "One short form, in English or Spanish", "Candidate profile you can update", "Connections with electrical contractors"]}
+        benefits={[...(orientationOpen ? ["Free online orientation"] : []), "No experience needed to apply", "One short form, in English or Spanish", ...(emailOn ? ["Candidate profile you can update"] : []), "Connections with electrical contractors"]}
         cta={{ label: "Apply as a Candidate", href: links.apply }}
         image={panelboard}
         alt="An electrician working inside an open panelboard on a concrete wall"

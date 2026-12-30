@@ -1,6 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { exportApplicants } from "@/lib/applicants";
-import { availabilityNames, formatExperience, formatLanguages, formatLicensed, statuses } from "@/lib/application";
+import { formatExperience, formatLanguages, formatLicensed, statuses } from "@/lib/application";
 import { requireAdmin } from "@/lib/auth";
 import { parseFilters } from "@/lib/filters";
 import { licensing } from "@/lib/licensing";
@@ -18,8 +18,8 @@ export async function GET(request: Request) {
   const filters = parseFilters(new URL(request.url).searchParams);
   const people = await exportApplicants(getCloudflareContext().env.DB, filters);
   const rows = [
-    ["Name", "Email", "Phone", "City", "State", "ZIP code", "Languages", "Licensed", "License number", "Years of experience", "Heard about us from", "Link source", "Link medium", "Link campaign", "Status", "Availability", "Keywords", "Last call (UTC)", "Applied (UTC)", "Updated (UTC)", ...(filters.near ? [`Miles from ${filters.near}`] : [])],
-    ...people.map((p) => [p.name, p.email, p.phone, p.city, licensing[p.state].name, p.zip, p.languages && formatLanguages(p.languages), formatLicensed(p.licensed), p.licenseNumber, p.yearsExperience ?? formatExperience(null), p.heardFrom && heardNames[p.heardFrom], p.utmSource, p.utmMedium, p.utmCampaign, statuses[p.status], p.availability && availabilityNames[p.availability], p.keywords.join(", "), p.lastCall, p.createdAt, p.updatedAt, ...(filters.near ? [p.miles === null ? null : Math.round(p.miles)] : [])]),
+    ["Name", "Email", "Phone", "City", "State", "ZIP code", "Languages", "Licensed", "License number", "Years of experience", "Heard about us from", "Link source", "Link medium", "Link campaign", "Status", "Keywords", "Last call (UTC)", "Applied (UTC)", "Updated (UTC)", ...(filters.near ? [`Miles from ${filters.near}`] : [])],
+    ...people.map((p) => [p.name, p.email, p.phone, p.city, licensing[p.state].name, p.zip, p.languages && formatLanguages(p.languages), formatLicensed(p.licensed), p.licenseNumber, p.yearsExperience ?? formatExperience(null), p.heardFrom && heardNames[p.heardFrom], p.utmSource, p.utmMedium, p.utmCampaign, statuses[p.status], p.keywords.join(", "), p.lastCall, p.createdAt, p.updatedAt, ...(filters.near ? [p.miles === null ? null : Math.round(p.miles)] : [])]),
   ];
   // The leading mark makes Excel read the file as UTF-8.
   return new Response(`\uFEFF${rows.map((row) => row.map(cell).join(",")).join("\r\n")}\r\n`, {

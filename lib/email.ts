@@ -1,13 +1,15 @@
 import { formatExperience, formatLanguages, formatPlace, summarize, type Application } from "./application";
 import { renderEmail, renderLetter } from "./email-template";
 import { licenseGuidance, licensing } from "./licensing";
-import { loadSite } from "./settings";
+import { canEmail, loadSite } from "./settings";
 import { links, type Site } from "./site";
 import { formatSource, type Source } from "./source";
 
 type Message = { to: string; subject: string; html: string; text: string; reply_to?: string };
 
-async function send(env: CloudflareEnv, site: Site, message: Message) {
+/** `trying` is for the email that turns email on. */
+async function send(env: CloudflareEnv, site: Site, message: Message, trying = false) {
+  if (!trying && !canEmail(env, site)) throw new Error("Email is off. Turn it on in Settings.");
   if (!env.RESEND_API_KEY) throw new Error("RESEND_API_KEY is not set");
   if (!site.fromEmail) throw new Error("There is no address to send from. Add one in Settings.");
   const response = await fetch("https://api.resend.com/emails", {
@@ -122,12 +124,12 @@ export async function sendLoginCode(env: CloudflareEnv, to: string, code: string
   });
 }
 
-/** Shows an admin that email works. */
+/** Sent when an admin turns email on. If Resend refuses it, email stays off. */
 export async function sendTest(env: CloudflareEnv, to: string) {
   const site = await loadSite(env);
   await send(env, site, {
     to,
     subject: `Email works on ${site.name}`,
     ...renderEmail(site, { title: "Email works.", preview: "Your site can send email.", blocks: [{ text: "Your site can now send sign-in codes, tell you about new applicants, and confirm applications." }] }),
-  });
+  }, true);
 }
